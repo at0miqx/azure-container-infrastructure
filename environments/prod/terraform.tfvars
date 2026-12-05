@@ -10,6 +10,8 @@ vnet_address_space = "10.0.0.0/16"
 aca_subnet_prefix  = "10.0.0.0/23"
 pep_subnet_prefix  = "10.0.2.0/24"
 
+acr_sku = "Basic"
+
 server_image  = ""
 client_image  = ""
 server_cpu    = 0.5

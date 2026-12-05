@@ -39,6 +39,7 @@ module "acr" {
   suffix              = local.suffix
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
+  acr_sku             = var.acr_sku
 
   tags = local.tags
 }
