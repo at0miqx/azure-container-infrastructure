@@ -70,10 +70,10 @@ resource "azurerm_private_dns_zone" "mysql" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "mysql" {
-  name                  = "pdnsl-mysql-${var.suffix}"
-  private_dns_zone_id = azurerm_private_dns_zone.mysql.id
-  virtual_network_id    = azurerm_virtual_network.main.id
-  registration_enabled  = false
+  name                 = "pdnsl-mysql-${var.suffix}"
+  private_dns_zone_id  = azurerm_private_dns_zone.mysql.id
+  virtual_network_id   = azurerm_virtual_network.main.id
+  registration_enabled = false
 
   tags = var.tags
 }

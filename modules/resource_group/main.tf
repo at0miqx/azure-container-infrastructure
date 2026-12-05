@@ -1,7 +1,7 @@
 data "azurerm_resource_group" "this" {
-  count = var.deploy_resource_group ? 0 : 1  
+  count = var.deploy_resource_group ? 0 : 1
 
-  name     = var.resource_group_name
+  name = var.resource_group_name
 }
 
 resource "azurerm_resource_group" "main" {

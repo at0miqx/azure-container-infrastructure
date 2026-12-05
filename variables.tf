@@ -22,17 +22,17 @@ variable "location" {
 
 variable "platform_version" {
   description = "Version code to prevent naming conflicts"
-  type = string
+  type        = string
 }
 
 variable "deploy_resource_group" {
   description = "Flag to implement/skip deployment of resource group"
-  type = bool
+  type        = bool
 }
 
 variable "resource_group_name" {
   description = "Resource Group to deploy resources to"
-  type = string
+  type        = string
 }
 
 # === Networking ===============================================================

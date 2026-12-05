@@ -3,6 +3,6 @@ locals {
 
   tags = {
     project_name = var.name
-    environment = var.environment
+    environment  = var.environment
   }
 }

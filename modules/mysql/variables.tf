@@ -26,11 +26,11 @@ variable "sku_name" {
 }
 
 variable "mysql_version" {
-  type    = string
+  type = string
 }
 
 variable "storage_gb" {
-  type    = number
+  type = number
 }
 
 variable "tags" {

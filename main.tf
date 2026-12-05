@@ -8,7 +8,7 @@ module "resoure_group" {
   location = var.location
 
   deploy_resource_group = var.deploy_resource_group
-  resource_group_name = var.resource_group_name
+  resource_group_name   = var.resource_group_name
 
   tags = local.tags
 }
@@ -23,16 +23,16 @@ module "networking" {
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
 
-  vnet_address_space  = var.vnet_address_space
-  aca_subnet_prefix   = var.aca_subnet_prefix
-  pep_subnet_prefix   = var.pep_subnet_prefix
-  mysql_server_id     = module.mysql.server_id
+  vnet_address_space = var.vnet_address_space
+  aca_subnet_prefix  = var.aca_subnet_prefix
+  pep_subnet_prefix  = var.pep_subnet_prefix
+  mysql_server_id    = module.mysql.server_id
 
   tags = local.tags
 }
 
 # === ACR ======================================================================
- 
+
 module "acr" {
   source = "./modules/acr"
 
@@ -52,11 +52,11 @@ module "mysql" {
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
 
-  db_admin_username   = var.db_admin_username
-  db_name             = var.db_name
-  sku_name            = var.mysql_sku_name
-  mysql_version       = var.mysql_version
-  storage_gb          = var.mysql_storage_gb
+  db_admin_username = var.db_admin_username
+  db_name           = var.db_name
+  sku_name          = var.mysql_sku_name
+  mysql_version     = var.mysql_version
+  storage_gb        = var.mysql_storage_gb
 
   tags = local.tags
 }
@@ -66,10 +66,10 @@ module "mysql" {
 module "container_apps" {
   source = "./modules/container_apps"
 
-  suffix               = local.suffix
-  environment          = var.environment
-  location             = azurerm_resource_group.main.location
-  resource_group_name  = azurerm_resource_group.main.name
+  suffix              = local.suffix
+  environment         = var.environment
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
   aca_subnet_id       = module.networking.aca_subnet_id
   acr_id              = module.acr.acr_id
 
