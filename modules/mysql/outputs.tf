@@ -1,5 +1,10 @@
+output "server_id" {
+  description = "Resource ID of the MySQL Flexible Server."
+  value       = azurerm_mysql_flexible_server.main.id
+}
+
 output "server_fqdn" {
-  description = "FQDN of the MySQL Flexible Server (private DNS)."
+  description = "FQDN of the MySQL Flexible Server."
   value       = azurerm_mysql_flexible_server.main.fqdn
 }
 
