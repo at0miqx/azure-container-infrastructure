@@ -1,9 +1,6 @@
-variable "prefix" {
-  type = string
-}
-
-variable "environment" {
-  type = string
+variable "suffix" {
+  description = "Resource name suffix used for names."
+  type        = string
 }
 
 variable "location" {
