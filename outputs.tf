@@ -20,7 +20,7 @@ output "key_vault_uri" {
 
 output "resource_group_name" {
   description = "Name of the main application resource group."
-  value       = azurerm_resource_group.main.name
+  value       = module.resource_group.name
 }
 
 output "container_app_environment_domain" {

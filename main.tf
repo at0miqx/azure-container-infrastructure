@@ -2,7 +2,7 @@ data "azurerm_client_config" "current" {}
 
 # === Resource Group ===========================================================
 
-module "resoure_group" {
+module "resource_group" {
   source = "./modules/resource_group"
 
   location = var.location
@@ -20,8 +20,8 @@ module "networking" {
 
   suffix              = local.suffix
   environment         = var.environment
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
 
   vnet_address_space = var.vnet_address_space
   aca_subnet_prefix  = var.aca_subnet_prefix
@@ -37,8 +37,8 @@ module "acr" {
   source = "./modules/acr"
 
   suffix              = local.suffix
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
   acr_sku             = var.acr_sku
 
   tags = local.tags
@@ -50,8 +50,8 @@ module "mysql" {
   source = "./modules/mysql"
 
   suffix              = local.suffix
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
 
   db_admin_username = var.db_admin_username
   db_name           = var.db_name
@@ -69,8 +69,8 @@ module "container_apps" {
 
   suffix              = local.suffix
   environment         = var.environment
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
   aca_subnet_id       = module.networking.aca_subnet_id
   acr_id              = module.acr.acr_id
 
@@ -112,14 +112,14 @@ module "keyvault" {
   source = "./modules/keyvault"
 
   suffix              = local.suffix
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = module.resource_group.location
+  resource_group_name = module.resource_group.name
 
   server_principal_id = module.container_apps.server_principal_id
   client_principal_id = module.container_apps.client_principal_id
 
   db_admin_username = var.db_admin_username
-  db_admin_password = var.db_admin_password
+  db_admin_password = module.mysql.db_password
   db_name           = var.db_name
   mysql_fqdn        = module.mysql.server_fqdn
 
