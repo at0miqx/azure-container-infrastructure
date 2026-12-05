@@ -1,6 +1,6 @@
-# jsync-infra
+# azure-container-infrastructure
 
-Terraform infrastructure for the [jsync](https://github.com/Harsith/JRMS) application, deployed on Azure.
+Terraform infrastructure for deploying a containerized full-stack application (frontend client + backend API) on Azure Container Apps with Azure Database for MySQL Flexible Server, Azure Container Registry, and Azure Key Vault.
 
 ## Architecture
 
@@ -8,43 +8,53 @@ Terraform infrastructure for the [jsync](https://github.com/Harsith/JRMS) applic
 Internet
    │
    ▼
-[Azure Container Apps — jsync-client]  (public, port 3000)
+[Azure Container Apps — client]   (public HTTPS ingress, port 3000)
    │  internal HTTP
    ▼
-[Azure Container Apps — jsync-server]  (internal only, port 8080)
-   │  private VNet
+[Azure Container Apps — server]   (internal ingress only, port 8080)
+   │  VNet + Private Endpoint (privatelink.mysql.database.azure.com)
    ▼
-[Azure Database for MySQL Flexible Server]  (private, no public endpoint)
+[Azure Database for MySQL Flexible Server]
 ```
 
-All resources live in a single VNet. Images are pulled from ACR using Managed Identity (no credential rotation needed at runtime). Secrets are stored in Azure Key Vault.
+- **Networking (`modules/networking`)**: Single VNet with a delegated subnet for the Container Apps Environment, a subnet for Private Endpoints, a Private Endpoint for MySQL, and a `privatelink.mysql.database.azure.com` Private DNS Zone linked to the VNet.
+- **Registry (`modules/acr`)**: Azure Container Registry. Container Apps pull images using a dedicated User-Assigned Managed Identity with the `AcrPull` role.
+- **Database (`modules/mysql`)**: Azure Database for MySQL Flexible Server with a randomly generated admin password.
+- **Key Vault (`modules/keyvault`)**: RBAC-authorized Azure Key Vault storing database credentials, connection string, and application secrets (`Key Vault Secrets User` for the Container Apps, `Key Vault Secrets Officer` for Terraform).
+- **Resource Group (`modules/resource_group`)**: Creates a new Resource Group or references an existing one based on `deploy_resource_group`.
 
 ## Repository Structure
 
 ```
-jsync-infra/
-├── bootstrap/          # One-time state backend setup scripts
+azure-container-infrastructure/
+├── .github/workflows/
+│   └── terraform.yml             # Infra CI/CD (fmt, validate, plan, apply)
+├── bootstrap/                    # One-time remote state backend setup scripts
+│   ├── bootstrap.ps1
+│   └── bootstrap.sh
+├── environments/                 # Environment-specific variable files
+│   ├── dev/terraform.tfvars
+│   ├── uat/terraform.tfvars
+│   └── prod/terraform.tfvars
 ├── modules/
-│   ├── networking/     # VNet, subnets, private DNS
-│   ├── acr/            # Azure Container Registry
-│   ├── keyvault/       # Key Vault + secrets
-│   ├── mysql/          # MySQL Flexible Server
-│   └── container_apps/ # Container App Environment + apps
-├── app-workflows/      # Copy these to Harsith/JRMS/.github/workflows/
-├── .github/workflows/  # Infra CI/CD (terraform plan/apply)
+│   ├── resource_group/           # Resource Group (create or data lookup)
+│   ├── networking/               # VNet, subnets, MySQL Private Endpoint & DNS
+│   ├── acr/                      # Azure Container Registry
+│   ├── mysql/                    # MySQL Flexible Server + database
+│   ├── container_apps/           # Log Analytics, CAE, UAMI, server & client apps
+│   └── keyvault/                 # RBAC Key Vault + secrets
+├── locals.tf
 ├── main.tf
 ├── variables.tf
 ├── outputs.tf
-├── providers.tf
-├── backend.tf
-└── terraform.tfvars
+└── providers.tf
 ```
 
 ## Prerequisites
 
 - Azure CLI (`az`) installed and logged in
-- Terraform >= 1.5.0
-- Sufficient Azure subscription permissions (Contributor)
+- Terraform `>= 1.5.0`
+- Sufficient Azure subscription permissions (`Contributor` + `User Access Administrator` or `Owner` for RBAC role assignments)
 
 ## First-Time Setup
 
@@ -60,64 +70,51 @@ jsync-infra/
 bash bootstrap/bootstrap.sh
 ```
 
-The script creates a dedicated resource group (`rg-jsync-tfstate`) and storage account for Terraform state. **Update `backend.tf`** with the generated storage account name, then commit.
+The script creates a dedicated resource group and storage account for Terraform remote state (`backend "azurerm" {}` in `providers.tf`).
 
-### 2. Create the Service Principal for GitHub Actions
-
-See [github-secrets-instructions.md](./github-secrets-instructions.md) for the full SP creation command and all required GitHub Secrets for both repos.
-
-### 3. Initialize Terraform
+### 2. Initialize Terraform
 
 ```bash
 terraform init \
-  -backend-config="resource_group_name=rg-jsync-tfstate" \
-  -backend-config="storage_account_name=<your-storage-account>" \
+  -backend-config="resource_group_name=<tfstate-rg>" \
+  -backend-config="storage_account_name=<tfstate-storage-account>" \
   -backend-config="container_name=tfstate" \
-  -backend-config="key=jsync.terraform.tfstate"
+  -backend-config="key=dev.terraform.tfstate"
 ```
 
-### 4. Plan and Apply
+### 3. Plan and Apply
+
+Pass the target environment's `.tfvars` file (`dev`, `uat`, or `prod`):
 
 ```bash
-terraform plan -var-file="terraform.tfvars"
-terraform apply -var-file="terraform.tfvars"
+terraform plan -var-file="environments/dev/terraform.tfvars"
+terraform apply -var-file="environments/dev/terraform.tfvars"
 ```
 
-### 5. Set up App Repo Workflows
+Sensitive application variables (`jwt_secret`, `groq_api_key`, `smtp_password`, `admin_password`) are omitted from `.tfvars` and should be supplied via `-var` flags or `TF_VAR_*` environment variables in CI/CD.
 
-Copy `app-workflows/server.yml` and `app-workflows/client.yml` into `Harsith/JRMS/.github/workflows/`. Add the required GitHub Secrets listed in [github-secrets-instructions.md](./github-secrets-instructions.md).
+## Changing the Region or Sizing
 
-### 6. Push your first image
+Edit the corresponding file under `environments/<env>/terraform.tfvars`:
 
-After Terraform provisions the infrastructure, trigger the app repo workflows by pushing a change to `server/` or `client/`. The Container Apps will update to use your real images.
-
-## Changing the Region
-
-Edit `terraform.tfvars`:
 ```hcl
-location = "eastus"  # or any region allowed by your subscription
+location = "eastus"
 ```
 
-Then run `terraform apply`.
+Then run `terraform apply -var-file="environments/<env>/terraform.tfvars"`.
 
 ## Useful Commands
 
 ```bash
-# See all outputs (URLs, ACR server, etc.)
+# Check formatting across all files
+terraform fmt -check -recursive
+
+# See all outputs (URLs, ACR server, Key Vault URI, etc.)
 terraform output
 
 # Get the live client URL
 terraform output -raw client_url
 
-# Destroy all app resources (state backend is safe)
-terraform destroy -var-file="terraform.tfvars"
+# Destroy all environment resources (remote state backend is unaffected)
+terraform destroy -var-file="environments/dev/terraform.tfvars"
 ```
-
-## CI/CD Pipelines
-
-| Repo | Workflow | Trigger | Action |
-|---|---|---|---|
-| `Moonlight304/jsync-infra` | `terraform.yml` | PR to `main` | fmt check, validate, plan (posted as comment) |
-| `Moonlight304/jsync-infra` | `terraform.yml` | Merge to `main` | terraform apply |
-| `Harsith/JRMS` | `server.yml` | Changes in `server/` on `main` | Build + push server image → update Container App |
-| `Harsith/JRMS` | `client.yml` | Changes in `client/` on `main` | Build + push client image → update Container App |
