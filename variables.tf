@@ -113,12 +113,6 @@ variable "db_admin_username" {
   type        = string
 }
 
-variable "db_admin_password" {
-  description = "Administrator password for the MySQL Flexible Server"
-  type        = string
-  sensitive   = true
-}
-
 variable "mysql_sku_name" {
   description = "SKU name for the MySQL Flexible Server (e.g. 'B_Standard_B2s')."
   type        = string

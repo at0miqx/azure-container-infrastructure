@@ -9,7 +9,7 @@ resource "azurerm_mysql_flexible_server" "main" {
   resource_group_name    = var.resource_group_name
   location               = var.location
   administrator_login    = var.db_admin_username
-  administrator_password = random_password.mysql_admin_password
+  administrator_password = random_password.mysql_admin_password.result
   sku_name               = var.sku_name
   version                = var.mysql_version
 
