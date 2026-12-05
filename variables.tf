@@ -1,61 +1,60 @@
-# ─── Core ────────────────────────────────────────────────────────────────────
+# === Core ====================================================================
+
+variable "name" {
+  description = "Name of the Project"
+  type        = string
+}
 
 variable "prefix" {
-  description = "Short name prefix applied to every resource name (e.g. 'jsync')."
+  description = "Short prefix used in resource names."
   type        = string
-  default     = "jsync"
 }
 
 variable "environment" {
-  description = "Deployment environment label (e.g. 'prod', 'staging', 'dev')."
+  description = "Deployment environment label"
   type        = string
-  default     = "prod"
 }
 
 variable "location" {
-  description = "Azure region for all resources (must be allowed by your subscription policy)."
-  type        = string
-  default     = "southindia"
-}
-
-# ─── Database ─────────────────────────────────────────────────────────────────
-
-variable "db_name" {
-  description = "Name of the MySQL database to create inside the Flexible Server."
-  type        = string
-  default     = "jsync"
-}
-
-variable "db_admin_username" {
-  description = "Administrator username for the MySQL Flexible Server."
+  description = "Azure region to deploy"
   type        = string
 }
 
-variable "db_admin_password" {
-  description = "Administrator password for the MySQL Flexible Server"
+variable "platform_version" {
+  description = "Version code to prevent naming conflicts"
+  type = string
+}
+
+variable "deploy_resource_group" {
+  description = "Flag to implement/skip deployment of resource group"
+  type = bool
+}
+
+variable "resource_group_name" {
+  description = "Resource Group to deploy resources to"
+  type = string
+}
+
+# === Networking ===============================================================
+
+variable "vnet_address_space" {
+  description = "Address space for the VNet."
   type        = string
-  sensitive   = true
 }
 
-variable "mysql_sku_name" {
-  description = "SKU name for the MySQL Flexible Server (e.g. 'B_Standard_B2s')."
+variable "aca_subnet_prefix" {
+  description = "Address prefix for the Container Apps Environment subnet (min /23 required)."
   type        = string
-  default     = "B_Standard_B2s"
+  default     = "10.0.0.0/23"
 }
 
-variable "mysql_version" {
-  description = "MySQL version to use."
+variable "pep_subnet_prefix" {
+  description = "Address prefix for the Private Endpoint subnet."
   type        = string
-  default     = "8.0.21"
+  default     = "10.0.2.0/24"
 }
 
-variable "mysql_storage_gb" {
-  description = "Allocated storage for MySQL in gigabytes."
-  type        = number
-  default     = 20
-}
-
-# ─── Container Apps ───────────────────────────────────────────────────────────
+# === Container Apps ===========================================================
 
 variable "server_image" {
   description = "Full ACR image reference for the server (e.g. 'acrjsyncprod.azurecr.io/server:latest'). Leave empty on first apply — updated by the app CI/CD pipeline."
@@ -93,27 +92,44 @@ variable "client_memory" {
   default     = "1Gi"
 }
 
-# ─── Networking ───────────────────────────────────────────────────────────────
+# === Database =================================================================
 
-variable "vnet_address_space" {
-  description = "Address space for the VNet."
+variable "db_name" {
+  description = "Name of the MySQL database to create inside the Flexible Server."
   type        = string
-  default     = "10.0.0.0/16"
+  default     = "jsync"
 }
 
-variable "aca_subnet_prefix" {
-  description = "Address prefix for the Container Apps Environment subnet (min /23 required)."
+variable "db_admin_username" {
+  description = "Administrator username for the MySQL Flexible Server."
   type        = string
-  default     = "10.0.0.0/23"
 }
 
-variable "mysql_subnet_prefix" {
-  description = "Address prefix for the MySQL Flexible Server delegated subnet."
+variable "db_admin_password" {
+  description = "Administrator password for the MySQL Flexible Server"
   type        = string
-  default     = "10.0.2.0/24"
+  sensitive   = true
 }
 
-# ─── Application Secrets (sensitive) ─────────────────────────────────────────
+variable "mysql_sku_name" {
+  description = "SKU name for the MySQL Flexible Server (e.g. 'B_Standard_B2s')."
+  type        = string
+  default     = "B_Standard_B2s"
+}
+
+variable "mysql_version" {
+  description = "MySQL version to use."
+  type        = string
+  default     = "8.0.21"
+}
+
+variable "mysql_storage_gb" {
+  description = "Allocated storage for MySQL in gigabytes."
+  type        = number
+  default     = 20
+}
+
+# === Application Secrets (sensitive) =========================================
 # Set these via GitHub Secrets → passed as -var flags by CI/CD.
 # Never commit actual values here.
 
@@ -145,7 +161,7 @@ variable "admin_password" {
   default     = ""
 }
 
-# ─── Application Config (non-sensitive) ──────────────────────────────────────
+# === Application Config (non-sensitive) ======================================
 
 variable "smtp_host" {
   description = "SMTP server hostname."

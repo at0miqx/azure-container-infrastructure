@@ -1,106 +1,77 @@
 data "azurerm_client_config" "current" {}
 
-locals {
-  # Common tags applied to every resource
-  common_tags = {
-    project     = var.prefix
-    environment = var.environment
-    managed_by  = "terraform"
-  }
-}
+# === Resource Group ===========================================================
 
-# ─── Resource Group ───────────────────────────────────────────────────────────
+module "resoure_group" {
+  source = "./modules/resource_group"
 
-resource "azurerm_resource_group" "main" {
-  name     = "rg-${var.prefix}-${var.environment}"
   location = var.location
 
-  tags = local.common_tags
+  deploy_resource_group = var.deploy_resource_group
+  resource_group_name = var.resource_group_name
+
+  tags = local.tags
 }
 
-# ─── Networking ───────────────────────────────────────────────────────────────
+# === Networking ===============================================================
 
 module "networking" {
   source = "./modules/networking"
 
-  prefix              = var.prefix
+  suffix              = local.suffix
   environment         = var.environment
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
 
   vnet_address_space  = var.vnet_address_space
   aca_subnet_prefix   = var.aca_subnet_prefix
-  mysql_subnet_prefix = var.mysql_subnet_prefix
+  pep_subnet_prefix   = var.pep_subnet_prefix
+  mysql_server_id     = module.mysql.server_id
 
-  tags = local.common_tags
+  tags = local.tags
 }
 
-# ─── ACR ──────────────────────────────────────────────────────────────────────
-# Created before Container Apps so we can pass the login_server to the apps.
-# AcrPull role assignments are done in this file (below) AFTER Container Apps
-# are created, to avoid a circular module reference.
-
+# === ACR ======================================================================
+ 
 module "acr" {
   source = "./modules/acr"
 
-  prefix              = var.prefix
-  environment         = var.environment
+  suffix              = local.suffix
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
 
-  tags = local.common_tags
+  tags = local.tags
 }
 
-# Dedicated identity for image pulls so ACR access can be granted before
-# Container Apps exist. This avoids the bootstrap deadlock with SystemAssigned
-# identities during first creation.
-resource "azurerm_user_assigned_identity" "container_apps_acr_pull" {
-  name                = "uami-${var.prefix}-${var.environment}-acr-pull"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
-
-  tags = local.common_tags
-}
-
-resource "azurerm_role_assignment" "container_apps_acr_pull" {
-  scope                = module.acr.acr_id
-  role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.container_apps_acr_pull.principal_id
-}
-
-# ─── MySQL ────────────────────────────────────────────────────────────────────
+# === MySQL ====================================================================
 
 module "mysql" {
   source = "./modules/mysql"
 
-  prefix              = var.prefix
-  environment         = var.environment
+  suffix              = local.suffix
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
 
   db_admin_username   = var.db_admin_username
-  db_admin_password   = var.db_admin_password
   db_name             = var.db_name
   sku_name            = var.mysql_sku_name
   mysql_version       = var.mysql_version
   storage_gb          = var.mysql_storage_gb
-  delegated_subnet_id = module.networking.mysql_subnet_id
-  private_dns_zone_id = module.networking.mysql_private_dns_zone_id
 
-  tags = local.common_tags
+  tags = local.tags
 }
 
-# ─── Container Apps ───────────────────────────────────────────────────────────
+# === Container Apps ===========================================================
 
 module "container_apps" {
   source = "./modules/container_apps"
 
-  prefix               = var.prefix
+  suffix               = local.suffix
   environment          = var.environment
   location             = azurerm_resource_group.main.location
   resource_group_name  = azurerm_resource_group.main.name
-  aca_subnet_id        = module.networking.aca_subnet_id
-  acr_pull_identity_id = azurerm_user_assigned_identity.container_apps_acr_pull.id
+  aca_subnet_id       = module.networking.aca_subnet_id
+  acr_id              = module.acr.acr_id
 
   acr_login_server = module.acr.login_server
 
@@ -114,7 +85,7 @@ module "container_apps" {
   mysql_fqdn        = module.mysql.server_fqdn
   db_name           = var.db_name
   db_admin_username = var.db_admin_username
-  db_admin_password = var.db_admin_password
+  db_admin_password = module.mysql.db_password
 
   # Application secrets
   jwt_secret     = var.jwt_secret
@@ -129,18 +100,17 @@ module "container_apps" {
   smtp_from      = var.smtp_from
   admin_username = var.admin_username
 
-  tags = local.common_tags
+  tags = local.tags
 
-  depends_on = [module.mysql, module.acr, azurerm_role_assignment.container_apps_acr_pull]
+  depends_on = [module.mysql, module.acr]
 }
 
-# ─── Key Vault ────────────────────────────────────────────────────────────────
+# === Key Vault ================================================================
 
 module "keyvault" {
   source = "./modules/keyvault"
 
-  prefix              = var.prefix
-  environment         = var.environment
+  suffix              = local.suffix
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
 
@@ -159,12 +129,7 @@ module "keyvault" {
   smtp_password  = var.smtp_password
   admin_password = var.admin_password
 
-  tags = local.common_tags
+  tags = local.tags
 
   depends_on = [module.container_apps, module.mysql, module.acr]
-}
-
-import {
-  to = module.keyvault.azurerm_key_vault_access_policy.terraform_sp
-  id = "${module.keyvault.key_vault_id}/objectId/${data.azurerm_client_config.current.object_id}"
 }
