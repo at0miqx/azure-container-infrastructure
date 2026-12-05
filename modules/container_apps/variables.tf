@@ -1,5 +1,6 @@
-variable "prefix" {
-  type = string
+variable "suffix" {
+  description = "Resource name suffix used for names."
+  type        = string
 }
 
 variable "environment" {
@@ -19,8 +20,8 @@ variable "aca_subnet_id" {
   type        = string
 }
 
-variable "acr_pull_identity_id" {
-  description = "User-assigned managed identity ID used for ACR image pulls."
+variable "acr_id" {
+  description = "Resource ID of the ACR."
   type        = string
 }
 

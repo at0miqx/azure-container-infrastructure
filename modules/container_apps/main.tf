@@ -1,7 +1,7 @@
-# ─── Log Analytics workspace (required by Container App Environment) ──────────
+# === Log Analytics workspace (required by Container App Environment) ==========
 
 resource "azurerm_log_analytics_workspace" "main" {
-  name                = "law-${var.prefix}-${var.environment}"
+  name                = "law-${var.suffix}"
   location            = var.location
   resource_group_name = var.resource_group_name
   sku                 = "PerGB2018"
@@ -10,12 +10,10 @@ resource "azurerm_log_analytics_workspace" "main" {
   tags = var.tags
 }
 
-# ─── Container App Environment ────────────────────────────────────────────────
-# No VNet integration — apps can reach the internet (to pull images from MCR/ACR)
-# and still communicate internally via DNS within the same environment.
+# === Container App Environment ================================================
 
 resource "azurerm_container_app_environment" "main" {
-  name                       = "cae-${var.prefix}-${var.environment}"
+  name                       = "cae-${var.suffix}"
   location                   = var.location
   resource_group_name        = var.resource_group_name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
@@ -30,22 +28,38 @@ resource "azurerm_container_app_environment" "main" {
   tags = var.tags
 }
 
-# ─── Server Container App ─────────────────────────────────────────────────────
+# === Container Apps Identity ==================================================
+
+resource "azurerm_user_assigned_identity" "container_apps_identity" {
+  name                = "uami-aca-${var.suffix}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+
+  tags = var.tags
+}
+
+resource "azurerm_role_assignment" "container_apps_acr_pull" {
+  scope                = var.acr_id
+  role_definition_name = "AcrPull"
+  principal_id         = azurerm_user_assigned_identity.container_apps_identity.principal_id
+}
+
+# === Server Container App =====================================================
 
 resource "azurerm_container_app" "server" {
-  name                         = "${var.prefix}-server"
+  name                         = trimsuffix(substr("ca-server-${var.suffix}", 0, 32), "-")
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = var.resource_group_name
   revision_mode                = "Single"
 
   identity {
     type         = "SystemAssigned, UserAssigned"
-    identity_ids = [var.acr_pull_identity_id]
+    identity_ids = [azurerm_user_assigned_identity.container_apps_identity.id]
   }
 
   registry {
     server   = var.acr_login_server
-    identity = var.acr_pull_identity_id
+    identity = azurerm_user_assigned_identity.container_apps_identity.id
   }
 
   template {
@@ -58,7 +72,7 @@ resource "azurerm_container_app" "server" {
       cpu    = var.server_cpu
       memory = var.server_memory
 
-      # ── Database ──────────────────────────────────────────────────────────
+      # == Database ==========================================================
       env {
         name  = "PORT"
         value = "8080"
@@ -84,7 +98,7 @@ resource "azurerm_container_app" "server" {
         secret_name = "db-password"
       }
 
-      # ── Application secrets ───────────────────────────────────────────────
+      # == Application secrets ===============================================
       env {
         name        = "JWT_SECRET"
         secret_name = "jwt-secret"
@@ -102,9 +116,9 @@ resource "azurerm_container_app" "server" {
         secret_name = "admin-password"
       }
 
-      # ── SMTP config ───────────────────────────────────────────────────────
+      # == SMTP config =======================================================
       env {
-        name  = "MTP_HOST"
+        name  = "SMTP_HOST"
         value = var.smtp_host
       }
       env {
@@ -120,7 +134,7 @@ resource "azurerm_container_app" "server" {
         value = var.smtp_from
       }
 
-      # ── Admin seed account ────────────────────────────────────────────────
+      # == Admin seed account ================================================
       env {
         name  = "ADMIN_USERNAME"
         value = var.admin_username
@@ -174,25 +188,27 @@ resource "azurerm_container_app" "server" {
     ]
   }
 
+  depends_on = [azurerm_role_assignment.container_apps_acr_pull]
+
   tags = var.tags
 }
 
-# ─── Client Container App ─────────────────────────────────────────────────────
+# === Client Container App =====================================================
 
 resource "azurerm_container_app" "client" {
-  name                         = "${var.prefix}-client"
+  name                         = trimsuffix(substr("ca-client-${var.suffix}", 0, 32), "-")
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = var.resource_group_name
   revision_mode                = "Single"
 
   identity {
     type         = "SystemAssigned, UserAssigned"
-    identity_ids = [var.acr_pull_identity_id]
+    identity_ids = [azurerm_user_assigned_identity.container_apps_identity.id]
   }
 
   registry {
     server   = var.acr_login_server
-    identity = var.acr_pull_identity_id
+    identity = azurerm_user_assigned_identity.container_apps_identity.id
   }
 
   template {
@@ -211,7 +227,7 @@ resource "azurerm_container_app" "client" {
       }
       env {
         name  = "BACKEND_URL"
-        value = "http://${var.prefix}-server"
+        value = "http://${azurerm_container_app.server.name}"
       }
     }
   }
@@ -240,6 +256,8 @@ resource "azurerm_container_app" "client" {
       workload_profile_name,
     ]
   }
+
+  depends_on = [azurerm_role_assignment.container_apps_acr_pull]
 
   tags = var.tags
 }
