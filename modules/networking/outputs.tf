@@ -13,9 +13,9 @@ output "aca_subnet_id" {
   value       = azurerm_subnet.aca.id
 }
 
-output "mysql_subnet_id" {
-  description = "Resource ID of the MySQL delegated subnet."
-  value       = azurerm_subnet.mysql.id
+output "pep_subnet_id" {
+  description = "Resource ID of the Private Endpoint subnet."
+  value       = azurerm_subnet.pep.id
 }
 
 output "mysql_private_dns_zone_id" {

@@ -1,5 +1,5 @@
-variable "prefix" {
-  description = "Resource name prefix."
+variable "suffix" {
+  description = "Resource name suffix used for the VNet and subnet names."
   type        = string
 }
 
@@ -30,10 +30,15 @@ variable "aca_subnet_prefix" {
   default     = "10.0.0.0/23"
 }
 
-variable "mysql_subnet_prefix" {
-  description = "CIDR for the MySQL Flexible Server delegated subnet."
+variable "pep_subnet_prefix" {
+  description = "CIDR for the Private Endpoint subnet."
   type        = string
   default     = "10.0.2.0/24"
+}
+
+variable "mysql_server_id" {
+  description = "Resource ID of the MySQL Flexible Server to connect via Private Endpoint."
+  type        = string
 }
 
 variable "tags" {
