@@ -16,7 +16,7 @@ variable "db_admin_username" {
 }
 
 variable "db_name" {
-  type    = string
+  type = string
 }
 
 variable "sku_name" {
