@@ -90,15 +90,9 @@ module "container_apps" {
 
   # Application secrets
   jwt_secret     = var.jwt_secret
-  groq_api_key   = var.groq_api_key
-  smtp_password  = var.smtp_password
   admin_password = var.admin_password
 
   # SMTP + admin config
-  smtp_host      = var.smtp_host
-  smtp_port      = var.smtp_port
-  smtp_user      = var.smtp_user
-  smtp_from      = var.smtp_from
   admin_username = var.admin_username
 
   tags = local.tags
@@ -126,8 +120,6 @@ module "keyvault" {
 
   # Application secrets
   jwt_secret     = var.jwt_secret
-  groq_api_key   = var.groq_api_key
-  smtp_password  = var.smtp_password
   admin_password = var.admin_password
 
   tags = local.tags

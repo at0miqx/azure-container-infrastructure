@@ -10,7 +10,7 @@ resource "azurerm_key_vault" "main" {
   sku_name                   = "standard"
   soft_delete_retention_days = 7
   purge_protection_enabled   = true
-  enable_rbac_authorization  = true
+  rbac_authorization_enabled = true
 
   tags = var.tags
 }
@@ -63,24 +63,6 @@ resource "azurerm_key_vault_secret" "jwt_secret" {
   count        = var.jwt_secret != "" ? 1 : 0
   name         = "jwt-secret"
   value        = var.jwt_secret
-  key_vault_id = azurerm_key_vault.main.id
-
-  depends_on = [azurerm_role_assignment.terraform_sp]
-}
-
-resource "azurerm_key_vault_secret" "groq_api_key" {
-  count        = var.groq_api_key != "" ? 1 : 0
-  name         = "groq-api-key"
-  value        = var.groq_api_key
-  key_vault_id = azurerm_key_vault.main.id
-
-  depends_on = [azurerm_role_assignment.terraform_sp]
-}
-
-resource "azurerm_key_vault_secret" "smtp_password" {
-  count        = var.smtp_password != "" ? 1 : 0
-  name         = "smtp-password"
-  value        = var.smtp_password
   key_vault_id = azurerm_key_vault.main.id
 
   depends_on = [azurerm_role_assignment.terraform_sp]

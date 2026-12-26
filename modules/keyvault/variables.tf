@@ -54,20 +54,6 @@ variable "jwt_secret" {
   default     = ""
 }
 
-variable "groq_api_key" {
-  description = "GROQ API key."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-variable "smtp_password" {
-  description = "SMTP password."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "admin_password" {
   description = "Application admin password."
   type        = string

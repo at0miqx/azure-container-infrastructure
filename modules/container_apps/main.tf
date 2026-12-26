@@ -116,24 +116,6 @@ resource "azurerm_container_app" "server" {
         secret_name = "admin-password"
       }
 
-      # == SMTP config =======================================================
-      env {
-        name  = "SMTP_HOST"
-        value = var.smtp_host
-      }
-      env {
-        name  = "SMTP_PORT"
-        value = var.smtp_port
-      }
-      env {
-        name  = "SMTP_USER"
-        value = var.smtp_user
-      }
-      env {
-        name  = "SMTP_FROM"
-        value = var.smtp_from
-      }
-
       # == Admin seed account ================================================
       env {
         name  = "ADMIN_USERNAME"
@@ -149,14 +131,6 @@ resource "azurerm_container_app" "server" {
   secret {
     name  = "jwt-secret"
     value = var.jwt_secret != "" ? var.jwt_secret : "placeholder-set-before-deploy"
-  }
-  secret {
-    name  = "groq-api-key"
-    value = var.groq_api_key != "" ? var.groq_api_key : "placeholder-set-before-deploy"
-  }
-  secret {
-    name  = "smtp-password"
-    value = var.smtp_password != "" ? var.smtp_password : "placeholder-set-before-deploy"
   }
   secret {
     name  = "admin-password"
