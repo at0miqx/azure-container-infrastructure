@@ -17,7 +17,6 @@ variable "db_admin_username" {
 
 variable "db_name" {
   type    = string
-  default = "jsync"
 }
 
 variable "sku_name" {

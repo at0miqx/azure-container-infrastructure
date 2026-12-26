@@ -1,5 +1,5 @@
 output "client_url" {
-  description = "Public URL for the jsync frontend application."
+  description = "Public URL for the frontend application."
   value       = module.container_apps.client_url
 }
 

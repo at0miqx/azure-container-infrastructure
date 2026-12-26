@@ -65,13 +65,13 @@ variable "pep_subnet_prefix" {
 # === Container Apps ===========================================================
 
 variable "server_image" {
-  description = "Full ACR image reference for the server (e.g. 'acrjsyncprod.azurecr.io/server:latest'). Leave empty on first apply — updated by the app CI/CD pipeline."
+  description = "Full ACR image reference for the server"
   type        = string
   default     = ""
 }
 
 variable "client_image" {
-  description = "Full ACR image reference for the client (e.g. 'acrjsyncprod.azurecr.io/client:latest'). Leave empty on first apply — updated by the app CI/CD pipeline."
+  description = "Full ACR image reference for the client"
   type        = string
   default     = ""
 }
@@ -105,7 +105,6 @@ variable "client_memory" {
 variable "db_name" {
   description = "Name of the MySQL database to create inside the Flexible Server."
   type        = string
-  default     = "jsync"
 }
 
 variable "db_admin_username" {
@@ -164,30 +163,6 @@ variable "admin_password" {
 }
 
 # === Application Config (non-sensitive) ======================================
-
-variable "smtp_host" {
-  description = "SMTP server hostname."
-  type        = string
-  default     = "smtp.gmail.com"
-}
-
-variable "smtp_port" {
-  description = "SMTP server port."
-  type        = string
-  default     = "587"
-}
-
-variable "smtp_user" {
-  description = "SMTP username (typically the sender email address)."
-  type        = string
-  default     = ""
-}
-
-variable "smtp_from" {
-  description = "Display name used as the email sender."
-  type        = string
-  default     = "JSync Resource Management"
-}
 
 variable "admin_username" {
   description = "Initial admin account username for the application."

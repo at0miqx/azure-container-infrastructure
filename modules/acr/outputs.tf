@@ -1,5 +1,5 @@
 output "login_server" {
-  description = "ACR login server hostname (e.g. acrjsyncprod.azurecr.io)."
+  description = "ACR login server hostname"
   value       = azurerm_container_registry.main.login_server
 }
 

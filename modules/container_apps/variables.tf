@@ -88,49 +88,11 @@ variable "jwt_secret" {
   default     = ""
 }
 
-variable "groq_api_key" {
-  description = "GROQ API key."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-variable "smtp_password" {
-  description = "SMTP password."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "admin_password" {
   description = "Application admin account password."
   type        = string
   sensitive   = true
   default     = ""
-}
-
-variable "smtp_host" {
-  description = "SMTP server hostname."
-  type        = string
-  default     = "smtp.gmail.com"
-}
-
-variable "smtp_port" {
-  description = "SMTP server port."
-  type        = string
-  default     = "587"
-}
-
-variable "smtp_user" {
-  description = "SMTP username / sender email."
-  type        = string
-  default     = ""
-}
-
-variable "smtp_from" {
-  description = "Display name for the email sender."
-  type        = string
-  default     = "JSync Resource Management"
 }
 
 variable "admin_username" {
